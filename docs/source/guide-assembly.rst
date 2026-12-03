@@ -104,7 +104,7 @@ Wire the NFC module
 
 .. figure:: _static/guides/assembly/02.png
    :alt: Wiring diagram: four wires from the PN532's GND, VCC, SDA and SCL pads to the CYD's 4-pin connector
-   :width: 620px
+   :width: 506px
 
    The four wires between the CYD's CN1 header and the PN532, by colour.
 
@@ -114,11 +114,11 @@ Lay out the shells
 
 .. figure:: _static/guides/assembly/03.png
    :alt: Inside of the front shell: the screen window, the four posts the board sits on, and a printing support on the left edge
-   :width: 480px
+   :width: 504px
 
 .. figure:: _static/guides/assembly/04.png
    :alt: Inside of the back shell: the raised square pocket for the NFC module, marked PN532
-   :width: 480px
+   :width: 491px
 
 * Front shell, top: the screen window and the four posts the board sits on. The small
   round nub on the left edge is a support built into the model, not a button — break it off.
@@ -132,7 +132,7 @@ Seat the NFC module
 
 .. figure:: _static/guides/assembly/05.png
    :alt: The NFC module sitting in its pocket in the back shell
-   :width: 400px
+   :width: 393px
 
 * Drop the PN532 into the pocket with the component side facing **up**, towards you.
 * That puts the antenna coil against the outside of the lid, where the contactless symbol is.
@@ -146,7 +146,7 @@ Plug the harness in — before the board goes anywhere
 
 .. figure:: _static/guides/assembly/06.png
    :alt: The display board still outside its shell, the harness already plugged into CN1
-   :width: 300px
+   :width: 334px
 
 * With the board still **outside** the shell, plug the JST end into CN1, the left of the two 4-pin connectors, next to the SD slot.
 * Red goes to the end nearest the SD slot, then yellow, blue, black.
@@ -180,7 +180,7 @@ Lower the board into the front shell
 
 .. figure:: _static/guides/assembly/07.png
    :alt: Both halves open, the board now seated in the front shell and still wired to the module
-   :width: 300px
+   :width: 338px
 
 * Screen down, USB-C lined up with the cutout in the side wall, cable already attached.
 * The four PCB holes should sit over the posts without forcing. If one fights you, check the print for stringing on that post.
@@ -194,16 +194,18 @@ Snap it shut
 ~~~~~~~~~~~~
 
 .. figure:: _static/guides/assembly/08.png
-   :alt: The closed enclosure seen from the back
-   :width: 480px
+   :alt: The closed enclosure from the back, the label pressed on below the contactless symbol and its backing just peeled off beside it
+   :width: 432px
 
 * Line the halves up square, then press around the perimeter until the clips engage all the way round. You should hear them go.
 * To open it again, start at the seam on one of the long sides and work a thin blade round — never lever from a corner.
 * The contactless symbol on the lid marks where a card is read.
-* The back label — model, input rating and a QR code to the site — is in the repository
-  beside the shells: `label_POS-D_dymo11355.pdf
-  <https://github.com/cryptnox/cryptnox-pos/blob/main/hardware/case/label_POS-D_dymo11355.pdf>`__.
-  It is sized for Dymo 11355 stock (19 × 51 mm); print it at 100%.
+* **Print the label, then peel the backing and press it on**, below the contactless
+  symbol. The file is `label_POS-D_dymo11355.pdf
+  <https://github.com/cryptnox/cryptnox-pos/blob/main/hardware/case/label_POS-D_dymo11355.pdf>`__,
+  beside the shells in the repository — sized for Dymo 11355 stock (19 × 51 mm), so
+  print it at 100%. That stock comes die-cut; on a plain adhesive sheet, cut along
+  the label's outline first.
 
 
 Done
@@ -211,7 +213,7 @@ Done
 
 .. figure:: _static/guides/assembly/09.png
    :alt: The finished terminal, screen off
-   :width: 300px
+   :width: 267px
 
 * The screen sits flush in its window and the shell closes with no gap along the seam.
 * USB-C on the side is the only opening — it carries both power and firmware updates.
