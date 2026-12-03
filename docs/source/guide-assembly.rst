@@ -200,11 +200,12 @@ Snap it shut
 * Line the halves up square, then press around the perimeter until the clips engage all the way round. You should hear them go.
 * To open it again, start at the seam on one of the long sides and work a thin blade round — never lever from a corner.
 * The contactless symbol on the lid marks where a card is read.
-* **Print the label, cut along its outline, then peel the backing and press it on**,
-  clear of the contactless symbol. The file is `label_POS-D_dymo11355.pdf
+* **Print the label, then peel the backing and press it on**, below the contactless
+  symbol. The file is `label_POS-D_dymo11355.pdf
   <https://github.com/cryptnox/cryptnox-pos/blob/main/hardware/case/label_POS-D_dymo11355.pdf>`__,
   beside the shells in the repository — sized for Dymo 11355 stock (19 × 51 mm), so
-  print it at 100%.
+  print it at 100%. That stock comes die-cut; on a plain adhesive sheet, cut along
+  the label's outline first.
 
 
 Done
