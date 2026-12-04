@@ -248,7 +248,7 @@ enum BtnAction {
     ACT_WIFI_CANCEL,
     ACT_ADMIN_CANCEL, ACT_ADMIN_REVEAL, ACT_WELCOME_OK,
     /* Config portal: accept/reject a proposed value, finish the wizard. */
-    ACT_PROV_OK, ACT_PROV_NO, ACT_PROV_FINISH,
+    ACT_PROV_OK, ACT_PROV_NO, ACT_PROV_FINISH, ACT_PROV_CARD,
     ACT_RESET, ACT_RESET_CONFIRM, ACT_MODAL_CLOSE,
     /* Asset selector (amount screen and the Tx tab): network, then the coin. */
     ACT_NET_PICK, ACT_NET_ETH, ACT_NET_POLY, ACT_NET_TRON, ACT_NET_SOL,

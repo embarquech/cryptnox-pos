@@ -192,6 +192,16 @@ void build_prov(void) {
              * still end above it — the join error is two lines at 204px. */
             lv_obj_update_layout(on);
             lv_obj_align_to(m, on, LV_ALIGN_OUT_BOTTOM_MID, 0, 12);
+
+            /* A failed read is retried from here too: the phone may have
+             * dropped off the setup AP, and without this the only way back
+             * to the card was the reset button. */
+            if (step == PROV_STEP_ADDR) {
+                (void)make_button(host, "Read card again", COL_ACTION, COL_BG,
+                                  CARD_BTN_W, CARD_BTN_H, LV_ALIGN_BOTTOM_MID, 0,
+                                  CARD_BTN_Y, ACT_PROV_CARD, &font_pjs_20_semibold);
+                return;   /* the button takes the spinner's place */
+            }
         }
     }
 
