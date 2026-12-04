@@ -469,6 +469,10 @@ void btn_event_cb(lv_event_t *e) {
         case ACT_PROV_FINISH:
             if (s_cb != NULL) { s_cb(UI_EVENT_PROV_FINISH, 0); }
             break;
+        case ACT_PROV_CARD:
+            /* Same event as the page's "Read from a Cryptnox card": PIN, tap. */
+            if (s_cb != NULL) { s_cb(UI_EVENT_PROV_CARD, 0); }
+            break;
         case ACT_PORTAL:
             open_portal_window();
             break;
