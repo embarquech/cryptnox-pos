@@ -189,7 +189,10 @@ void build_prov(void) {
             lv_obj_set_style_text_align(m, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
             /* Under the Connected line, however many lines it wrapped to. Both
              * start high (86) and the spinner sits low so three lines of each
-             * still end above it — the join error is two lines at 204px. */
+             * still end above it — the join error is two lines at 204px. On
+             * PROV_STEP_ADDR the button takes the spinner's place, so it is
+             * what the lines must clear instead; its top is 262-10-44 = 208,
+             * and three lines still end near 188, above it. */
             lv_obj_update_layout(on);
             lv_obj_align_to(m, on, LV_ALIGN_OUT_BOTTOM_MID, 0, 12);
 
