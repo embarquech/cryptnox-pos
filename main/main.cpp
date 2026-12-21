@@ -70,6 +70,7 @@ extern "C" {
 #include "eth_rlp.h"
 #include "eth_rpc.h"
 #include "net.h"
+#include "recip_store.h"
 #include "ui.h"
 }
 
@@ -636,10 +637,14 @@ extern "C" void app_main(void)
     }
     ESP_ERROR_CHECK(nvs_ret);
 
+    /* Recipients before the UI: the settings tab reads them the moment it is
+     * built, and an un-provisioned pair has to fall back to the config literal
+     * here rather than show "Not set" on a terminal that works fine. */
+    recip_store_init();
+
     /* ── UI: splash visible while the rest boots ───────── */
     s_ui_queue = xQueueCreate(8, sizeof(ui_msg_t));
     ui_init(ui_event_dispatch);
-    ui_set_addresses("0x" ADDR_USDC, "0x" ADDR_TO);
     /* No ui_show_splash() here — ui_init() already selects it, and asking twice
      * races the UI task into rebuilding the screen and replaying the logo. */
 
@@ -805,6 +810,14 @@ extern "C" void app_main(void)
     pos_amount_t pending_amount;
     pos_amount_set(&pending_amount, 0U);
     ui_msg_t msg;
+
+    /* The recipient in flight, plus the step counter that proves it went
+     * through display and confirm before it reached signing. Scoped to one
+     * payment: reset on every new amount, so nothing survives into the next. */
+    char           pending_recip[RECIP_ADDR_MAX] = { 0 };
+    recip_steps_t  recip_steps;
+    recip_steps_reset(&recip_steps);
+    const recip_pair_t pair = RECIP_PAIR_ETH_USDC;
 
     while (true) {
         if (xQueueReceive(s_ui_queue, &msg, portMAX_DELAY) != pdTRUE) {
