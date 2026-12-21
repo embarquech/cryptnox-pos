@@ -76,8 +76,8 @@
 /* Recipient address — destination of every transfer (no 0x).
  * MUST be in EIP-55 mixed-case checksum form: the firmware verifies the
  * checksum at boot and refuses to start on a mismatch, catching the most
- * probable typo of the recipient. An all-lowercase address is accepted but
- * bypasses that typo protection (and logs a warning at boot). */
+ * probable typo of the recipient. An all-lowercase address is **rejected** at
+ * boot — mixed-case EIP-55 is required so the checksum is actually verified. */
 #define ADDR_TO           "<RECIPIENT_ADDRESS_EIP55>"
 
 /* USDC contract address (Sepolia testnet, no 0x).

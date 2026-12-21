@@ -337,8 +337,16 @@ static void set_wifi_progress(const char *caption, const char *name) {
 }
 
 static void format_amount(uint64_t units, char *out, size_t n) {
-    uint64_t whole = units / 1000000ULL;
-    uint64_t cents = (units % 1000000ULL) / 10000ULL;
+    /* Keypad entry is cent-granular (×10000 → 6 dp); show sub-cent only if
+     * a non-UI source ever passes a misaligned value — keeps display = signed. */
+    if ((units % 10000ULL) != 0ULL) {
+        const uint64_t whole = units / 1000000ULL;
+        const uint64_t frac  = units % 1000000ULL;
+        snprintf(out, n, "%" PRIu64 ".%06" PRIu64, whole, frac);
+        return;
+    }
+    const uint64_t whole = units / 1000000ULL;
+    const uint64_t cents = (units % 1000000ULL) / 10000ULL;
     snprintf(out, n, "%" PRIu64 ".%02" PRIu64, whole, cents);
 }
 
@@ -556,7 +564,30 @@ static void make_divider(lv_obj_t *parent, lv_coord_t y) {
     lv_obj_clear_flag(d, LV_OBJ_FLAG_SCROLLABLE);
 }
 
+/* LVGL frees textarea buffers with plain free(); scrub their text first so a
+ * live-RAM dump cannot recover PINs, admin codes, or Wi-Fi passphrases. */
+static void secure_clear_textarea(lv_obj_t *ta)
+{
+    if (ta == NULL) { return; }
+    size_t len = 0U;
+    const char *cur = lv_textarea_get_text(ta);
+    if (cur != NULL) { len = strlen(cur); }
+    const uint32_t cap = lv_textarea_get_max_length(ta);
+    if ((cap > 0U) && (len < cap)) { len = cap; }
+    if (len > sizeof(s_wifi_pass) - 1U) { len = sizeof(s_wifi_pass) - 1U; }
+    if (len > 0U) {
+        char scrub[65];
+        memset(scrub, '0', len);
+        scrub[len] = '\0';
+        lv_textarea_set_text(ta, scrub);
+    }
+    lv_textarea_set_text(ta, "");
+}
+
 static void clear_screen(void) {
+    secure_clear_textarea(s_pin_ta);
+    secure_clear_textarea(s_wifi_pass_ta);
+    secure_clear_textarea(s_admin_ta);
     lv_obj_t *scr = lv_scr_act();
     lv_obj_clean(scr);
     lv_obj_set_style_bg_color(scr, COL_BG, LV_PART_MAIN);
@@ -1099,6 +1130,7 @@ static void pin_submit(void) {
     strncpy(s_pin, p, sizeof(s_pin) - 1);
     s_pin[sizeof(s_pin) - 1] = '\0';
     s_pin_len = static_cast<uint8_t>(strlen(s_pin));
+    secure_clear_textarea(s_pin_ta);
 
     s_tx_state = UI_TX_STATE_PLACE_CARD;
     strncpy(s_tx_info, "Preparing...", sizeof(s_tx_info) - 1);
@@ -1415,6 +1447,7 @@ static void wifi_pass_kb_cb(lv_event_t *e) {
             const char *p = lv_textarea_get_text(s_wifi_pass_ta);
             strncpy(s_wifi_pass, (p != NULL) ? p : "", sizeof(s_wifi_pass) - 1);
             s_wifi_pass[sizeof(s_wifi_pass) - 1] = '\0';
+            secure_clear_textarea(s_wifi_pass_ta);
         }
         set_wifi_progress("Connecting to", s_wifi_ssid);
         request_screen(UI_SCREEN_WIFI_CONNECTING);

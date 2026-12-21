@@ -661,7 +661,9 @@ extern "C" void app_main(void)
         if ((*pc >= 'A') && (*pc <= 'F')) { addr_checksummed = true; break; }
     }
     if (!addr_checksummed) {
-        ESP_LOGW(TAG, "ADDR_TO is all-lowercase: no EIP-55 checksum verified");
+        ESP_LOGE(TAG, "ADDR_TO must use EIP-55 mixed-case checksum");
+        ui_show_tx_status(UI_TX_STATE_FAILED, "ADDR_TO needs EIP-55 form");
+        return;
     }
 
     /* ── PN532 NFC reader ──────────────────────────────────────── */
@@ -810,7 +812,13 @@ extern "C" void app_main(void)
         }
 
         switch (msg.event) {
-            case UI_EVENT_AMOUNT_CONFIRMED:
+            case UI_EVENT_AMOUNT_CONFIRMED: {
+                /* Same ceiling as the amount keypad (99999.99 USDC). */
+                constexpr uint64_t kAmountMinorMax = 9999999ULL * 10000ULL;
+                if ((msg.payload == 0U) || (msg.payload > kAmountMinorMax)) {
+                    ui_show_amount_entry();
+                    break;
+                }
                 pos_amount_set(&pending_amount, msg.payload);
                 /* Reconcile amount + recipient before they are shown to the
                  * customer — displayed value must equal what gets signed. */
@@ -823,6 +831,7 @@ extern "C" void app_main(void)
                 }
                 ui_show_confirm(pending_amount.amount_minor, "0x" ADDR_TO);
                 break;
+            }
 
             case UI_EVENT_CONFIRM_CANCEL:
                 ui_show_amount_entry();
