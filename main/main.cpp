@@ -818,6 +818,9 @@ extern "C" void app_main(void)
     recip_steps_t  recip_steps;
     recip_steps_reset(&recip_steps);
     const recip_pair_t pair = RECIP_PAIR_ETH_USDC;
+    pos_addr_t     pending_to;
+    CW_Utils::secure_wipe(reinterpret_cast<uint8_t *>(&pending_to),
+                          sizeof(pending_to));
 
     while (true) {
         if (xQueueReceive(s_ui_queue, &msg, portMAX_DELAY) != pdTRUE) {
@@ -833,16 +836,24 @@ extern "C" void app_main(void)
                     break;
                 }
                 pos_amount_set(&pending_amount, msg.payload);
-                /* Reconcile amount + recipient before they are shown to the
-                 * customer — displayed value must equal what gets signed. */
-                if (!IS_TRUE32(amount_consistent(&pending_amount)) ||
-                    !IS_TRUE32(address_consistent(&s_dest))) {
+                if (!IS_TRUE32(amount_consistent(&pending_amount))) {
                     pos_handle_anomaly("pre-display reconcile");
                     ui_show_tx_status(UI_TX_STATE_FAILED, "Integrity check failed");
                     pos_amount_set(&pending_amount, 0U);
                     break;
                 }
-                ui_show_confirm(pending_amount.amount_minor, "0x" ADDR_TO);
+                /* First NVS read — separate from signing read; fresh step seq. */
+                recip_steps_reset(&recip_steps);
+                if (!RECIP_IS_OK(recip_read_display(pair, pending_recip,
+                                                    sizeof(pending_recip),
+                                                    &recip_steps))) {
+                    ESP_LOGE(TAG, "recipient failed verification before display");
+                    ui_show_tx_status(UI_TX_STATE_FAILED,
+                                      "Recipient check failed - see settings");
+                    pos_amount_set(&pending_amount, 0U);
+                    break;
+                }
+                ui_show_confirm(pending_amount.amount_minor, pending_recip);
                 break;
             }
 
@@ -864,11 +875,28 @@ extern "C" void app_main(void)
                 s_user_cancelled = false;
                 char tx_hash[68] = { 0 };
                 char err_msg[64] = { 0 };
-                bool ok = sign_and_broadcast(wallet, nfcTransport,
-                                              &pending_amount, &s_dest,
+                uint8_t to20[RECIP_ADDR_BYTES];
+                bool ok = RECIP_IS_OK(recip_checkpoint(pair, RECIP_STEP_CONFIRM,
+                                                       &recip_steps)) &&
+                          RECIP_IS_OK(recip_read_signing(pair, pending_recip,
+                                                         to20, &recip_steps));
+                if (!ok) {
+                    ESP_LOGE(TAG, "recipient failed verification before signing");
+                    (void)snprintf(err_msg, sizeof(err_msg),
+                                   "Recipient check failed");
+                } else {
+                    (void)CW_Utils::safe_memcpy(pending_to.addr, sizeof(pending_to.addr),
+                                                to20, sizeof(to20));
+                    (void)CW_Utils::safe_memcpy(pending_to.addr_echo,
+                                                sizeof(pending_to.addr_echo),
+                                                to20, sizeof(to20));
+                    ok = sign_and_broadcast(wallet, nfcTransport,
+                                              &pending_amount, &pending_to,
                                               pin, pin_chars,
                                               tx_hash, sizeof(tx_hash),
                                               err_msg, sizeof(err_msg));
+                }
+                CW_Utils::secure_wipe(to20, sizeof(to20));
                 /* scrub our copy of the PIN as soon as signing is done. */
                 CW_Utils::secure_wipe(reinterpret_cast<uint8_t *>(pin), sizeof(pin));
 
@@ -876,6 +904,8 @@ extern "C" void app_main(void)
                  * pending so the next sign needs a fresh New Payment flow. */
                 pos_amount_t decided = pending_amount;
                 pos_amount_set(&pending_amount, 0U);
+                recip_steps_reset(&recip_steps);
+                (void)memset(pending_recip, 0, sizeof(pending_recip));
                 if (s_user_cancelled) {
                     /* Cancel during PLACE_CARD — UI already on amount entry. */
                 } else if (ok) {
@@ -902,7 +932,7 @@ extern "C" void app_main(void)
                                                 ? POS_VERDICT_APPROVED
                                                 : POS_VERDICT_DECLINED;
                     bool32 decision =
-                        run_payment_decision(&decided, &s_dest, verdict);
+                        run_payment_decision(&decided, &pending_to, verdict);
                     if (rc == ETH_RPC_RECEIPT_SUCCESS && IS_TRUE32(decision)) {
                         ESP_LOGI(TAG, "Tx confirmed on-chain");
                         ui_show_tx_status(UI_TX_STATE_DONE, tx_hash);
