@@ -147,7 +147,7 @@ int main(void)
     assert(amount_key_back(0U) == 0U);
     assert(amount_cents_to_units(1250U) == 12500000U);
 
-    /* ── Amount text: two places, truncated ───────────────────────── */
+    /* ── Amount text: two places, or six when not cent-aligned ────── */
     char buf[32];
     amount_format(12500000U, buf, sizeof(buf));
     assert(strcmp(buf, "12.50") == 0);
@@ -156,9 +156,9 @@ int main(void)
     amount_format(999999ULL * 10000ULL, buf, sizeof(buf));
     assert(strcmp(buf, "9999.99") == 0);
     amount_format(18446744ULL, buf, sizeof(buf));
-    assert(strcmp(buf, "18.44") == 0);
-    amount_format(19999ULL, buf, sizeof(buf));        /* 0.019999: truncated */
-    assert(strcmp(buf, "0.01") == 0);
+    assert(strcmp(buf, "18.446744") == 0);
+    amount_format(19999ULL, buf, sizeof(buf));        /* not cent-aligned */
+    assert(strcmp(buf, "0.019999") == 0);
 
     /* ── EIP-1559 fees from the Gwei settings ─────────────────────── */
     uint64_t mf = 0U;

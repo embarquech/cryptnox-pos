@@ -104,6 +104,13 @@ extern "C" void app_main(void)
 
         switch (msg.event) {
             case UI_EVENT_AMOUNT_CONFIRMED: {
+                const uint64_t cap_units =
+                    amount_cents_cap(chain_is_native_evm()) * 10000ULL;
+                if ((msg.payload == 0U) || (msg.payload > cap_units)) {
+                    pos_amount_set(&pending_amount, 0U);
+                    ui_show_amount_entry();
+                    break;
+                }
                 pos_amount_set(&pending_amount, msg.payload);
                 /* Refuse before the customer taps: offline, every request the sale
                  * makes would fail after the card and PIN; without a clock TLS

@@ -527,7 +527,10 @@ pos_hw_t pos_boot(void)
     for (const char *pc = s_payout_eth + 2; *pc != '\0'; ++pc) {
         if ((*pc >= 'A') && (*pc <= 'F')) { addr_checksummed = true; break; }
     }
-    if (!addr_checksummed) {
+    if (!addr_checksummed && (strcmp(s_payout_eth, "0x" ADDR_TO) == 0)) {
+        ESP_LOGE(TAG, "ADDR_TO must use EIP-55 mixed-case checksum");
+        boot_fault(UI_BOOT_ERR_CONFIG, "ADDR_TO needs EIP-55 form");
+    } else if (!addr_checksummed) {
         ESP_LOGW(TAG, "recipient is all-lowercase: no EIP-55 checksum verified");
     }
 

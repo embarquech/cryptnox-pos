@@ -90,8 +90,8 @@
  *
  * MUST be in EIP-55 mixed-case checksum form: the firmware verifies the checksum
  * at boot and refuses to start on a mismatch, catching the most probable typo of
- * the recipient. An all-lowercase address is accepted but bypasses that typo
- * protection (and logs a warning at boot).
+ * the recipient. An all-lowercase fallback is rejected at boot — mixed-case
+ * EIP-55 is required so the checksum is actually verified.
  *
  * Note that an asset whose payout address was never *stored* is not offered on the
  * amount screen at all — the fallback keeps a configured terminal working, it does

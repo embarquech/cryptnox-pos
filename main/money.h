@@ -80,11 +80,16 @@ static inline uint64_t amount_cents_to_units(uint64_t cents)
     return cents * 10000ULL;
 }
 
-/** @brief "12.50": 6-decimal base units to two places, truncated. */
+/** @brief "12.50", or all six decimals when the units are not cent-aligned. */
 static inline void amount_format(uint64_t units, char *out, size_t n)
 {
-    uint64_t whole = units / 1000000ULL;
-    uint64_t cents = (units % 1000000ULL) / 10000ULL;
+    const uint64_t whole = units / 1000000ULL;
+    if ((units % 10000ULL) != 0ULL) {
+        const uint64_t frac = units % 1000000ULL;
+        snprintf(out, n, "%" PRIu64 ".%06" PRIu64, whole, frac);
+        return;
+    }
+    const uint64_t cents = (units % 1000000ULL) / 10000ULL;
     snprintf(out, n, "%" PRIu64 ".%02" PRIu64, whole, cents);
 }
 
