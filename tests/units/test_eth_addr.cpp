@@ -36,6 +36,9 @@ int main(void)
 {
     uint8_t a[ETH_ADDR_LEN];
 
+    assert(!eth_addr_parse(NULL, a));
+    assert(!eth_addr_parse("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", NULL));
+
     /* Canonical EIP-55 vectors (from the spec) — all must verify. */
     assert(eth_addr_parse("0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed", a));
     assert(eth_addr_parse("0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359", a));

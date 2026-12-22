@@ -149,4 +149,5 @@ void keccak256(const uint8_t *input, size_t length, uint8_t digest[32])
 
     /* Squeeze first 32 bytes */
     (void)CW_Utils::safe_memcpy(digest, 32U, sb, 32U);
+    CW_Utils::secure_wipe(sb, sizeof(state));
 }

@@ -36,6 +36,15 @@ CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE=y
 # drops once SECURE_BOOT is on, together with a second key path that did not
 # exist — so it is not repeated here. One model, one key: see docs/ota.md.
 
+# --- OTA anti-rollback ---------------------------------------
+# An older signed image must not become bootable again. First boot of this
+# overlay burns the app secure version into eFuse; later OTAs must carry a
+# version >= that value (CONFIG_BOOTLOADER_APP_SECURE_VERSION in the image).
+# Bump SECURE_VERSION when you want to forbid everything older.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y
+CONFIG_BOOTLOADER_APP_SECURE_VERSION=1
+
 # --- Quiet boot ----------------------------------------------
 # No INFO logs on the UART: no app_init "Compile time" fingerprint, and our own
 # nonce / tx-hash lines are not echoed over serial.

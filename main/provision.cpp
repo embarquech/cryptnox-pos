@@ -677,7 +677,11 @@ static esp_err_t auth_post(httpd_req_t *req)
      * straight back in — but a request WITHOUT it is somebody else on this
      * access point, and handing them the live token would let any phone that
      * joined the Wi-Fi ride on the operator's session. */
-    if (s_authed || s_auth_pending) {
+    bool taken = false;
+    portENTER_CRITICAL(&s_share_mux);
+    taken = (s_authed || s_auth_pending);
+    portEXIT_CRITICAL(&s_share_mux);
+    if (taken) {
         if (has_token(req)) { return ok(req, s_token); }
         return reply(req, "409 Conflict",
                      s_authed ? "Another browser is already signed in. Close "
@@ -707,7 +711,9 @@ static esp_err_t auth_post(httpd_req_t *req)
         return ok(req, s_token);
     }
 
+    portENTER_CRITICAL(&s_share_mux);
     s_auth_pending = true;
+    portEXIT_CRITICAL(&s_share_mux);
     ESP_LOGI(TAG, "browser asked to be authorised - admin code needed on panel");
     if (s_cb != NULL) { s_cb(UI_EVENT_PROV_AUTH, 0); }
 
@@ -1501,9 +1507,14 @@ bool prov_auth_pending(void) { return s_auth_pending; }
 
 void prov_auth_resolve(bool grant)
 {
-    if (!s_auth_pending) { return; }
+    portENTER_CRITICAL(&s_share_mux);
+    if (!s_auth_pending) {
+        portEXIT_CRITICAL(&s_share_mux);
+        return;
+    }
     s_auth_pending = false;
     s_authed       = grant;
+    portEXIT_CRITICAL(&s_share_mux);
     if (grant) {
         ESP_LOGW(TAG, "browser authorised from the panel");
         /* Reported as "move on", because that is what it is: nothing else happens

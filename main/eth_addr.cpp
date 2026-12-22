@@ -33,6 +33,7 @@ static int hex_nibble_val(char c)
 
 bool eth_addr_parse(const char *hex, uint8_t out[ETH_ADDR_LEN])
 {
+    if ((hex == NULL) || (out == NULL)) { return false; }
     const char *p = hex;
     if ((p[0] == '0') && ((p[1] == 'x') || (p[1] == 'X'))) {
         p += 2;

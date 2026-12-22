@@ -275,6 +275,13 @@ bcast_t sign_and_broadcast_tron(CryptnoxWallet &wallet,
      * reset between the first attempt and its answer is what this record is for. */
     (void)snprintf(fl->hash, sizeof(fl->hash), "%s", tx.txid_hex);
     fl->tron          = true;
+    fl->token         = (token != NULL);
+    (void)CW_Utils::safe_memcpy(fl->to, sizeof(fl->to),
+                                (token != NULL) ? token->addr.addr : to->addr,
+                                ETH_ADDR_LEN);
+    (void)CW_Utils::safe_memcpy(fl->payee, sizeof(fl->payee), to->addr,
+                                ETH_ADDR_LEN);
+    fl->amount        = amount_sun;
     fl->expiration_ms = tx.expiration_ms;
     if (!inflight_persist(fl)) {
         (void)snprintf(err_out, err_max, "Storage error - not sent");
@@ -312,9 +319,10 @@ bcast_t sign_and_broadcast_tron(CryptnoxWallet &wallet,
 eth_rpc_receipt_result_t tron_receipt_as_eth(tron_receipt_t r)
 {
     switch (r) {
-        case TRON_RECEIPT_SUCCESS: return ETH_RPC_RECEIPT_SUCCESS;
-        case TRON_RECEIPT_FAILED:  return ETH_RPC_RECEIPT_REVERTED;
-        case TRON_RECEIPT_PENDING: return ETH_RPC_RECEIPT_PENDING;
-        default:                   return ETH_RPC_RECEIPT_RPC_ERROR;
+        case TRON_RECEIPT_SUCCESS:  return ETH_RPC_RECEIPT_SUCCESS;
+        case TRON_RECEIPT_FAILED:   return ETH_RPC_RECEIPT_REVERTED;
+        case TRON_RECEIPT_PENDING:  return ETH_RPC_RECEIPT_PENDING;
+        case TRON_RECEIPT_MISMATCH: return ETH_RPC_RECEIPT_MISMATCH;
+        default:                    return ETH_RPC_RECEIPT_RPC_ERROR;
     }
 }

@@ -386,6 +386,9 @@ void btn_event_cb(lv_event_t *e) {
         case ACT_ADMIN_CANCEL:
             CW_Utils::secure_wipe(reinterpret_cast<uint8_t *>(s_admin_first),
                                   sizeof(s_admin_first));
+            CW_Utils::secure_wipe(reinterpret_cast<uint8_t *>(s_admin_code),
+                                  sizeof(s_admin_code));
+            s_admin_len = 0;
             if (s_admin_for_portal) {
                 /* Refuse the browser rather than leave it polling "waiting for
                  * the admin code". Back to the QR screen in wizard mode. */
@@ -748,6 +751,11 @@ extern "C" void ui_show_confirm(uint64_t amount_units, const char *dest_addr,
         s_confirm_addr[0] = '\0';
     }
     request_screen(UI_SCREEN_CONFIRM);
+}
+
+extern "C" void ui_set_confirm_amount(uint64_t amount_units) {
+    UiLock lk;
+    s_confirm_amount = amount_units;
 }
 
 extern "C" size_t ui_take_pin(char *out, size_t n) {

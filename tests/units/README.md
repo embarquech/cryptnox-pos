@@ -22,6 +22,7 @@ can never drift from the firmware and no build system is required.
 | `test_touch_cal`   | `main/touch_cal.h` — calibration arithmetic and its refusals |
 | `test_eth_hex`     | `main/eth_json.cpp` — JSON-RPC QUANTITY → balance, no silent wrap |
 | `test_eth_receipt` | `main/eth_json.cpp` — a receipt counts only for our tx, contract, payee and amount (needs cJSON) |
+| `test_tron_receipt` | `main/tron_json.cpp` — TRC-20 needs receipt.result SUCCESS and a Transfer log (needs cJSON) |
 | `test_eth_sig`     | `main/eth_sig.cpp` — the recovery bit, computed locally (needs mbedTLS) |
 | `test_civil_time`  | `fuzz/test_civil_time.cpp` — date arithmetic for the clock checks |
 | `test_eth_rlp`     | `main/eth_rlp.cpp` — EIP-1559 bytes, unsigned and signed, against eth-account |

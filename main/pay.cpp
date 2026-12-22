@@ -271,11 +271,29 @@ void settle_inflight(void)
     /* The sale's own endpoint. A no-op straight after a sale; after a reset it
      * is what points a resumed EVM poll at the network the hash is on. */
     if (!fl->tron && !fl->sol) { eth_rpc_select_for(fl->polygon); }
+    /* Resume after reboot has s_confirm_amount at 0; the persisted dual store
+     * is the amount that was signed (POS-M02). */
+    if (IS_TRUE32(amount_consistent(&fl->decided))) {
+        ui_set_confirm_amount(fl->decided.amount_minor);
+    }
     ui_show_tx_status(UI_TX_STATE_CONFIRMING,
                       fl->broadcast_known ? "Waiting for the block"
                                           : "Checking it was sent");
+    /* Payee and amount from the dual stores when they still hold, not the
+     * single copies on the inflight record (POS-03). */
+    const pos_addr_t *dest = active_dest();
+    const uint8_t *payee = NULL;
+    uint64_t amount = fl->amount;
+    if (fl->token && IS_TRUE32(address_consistent(dest))) {
+        payee = dest->addr;
+    } else if (fl->token) {
+        payee = fl->payee;
+    }
+    if (IS_TRUE32(amount_consistent(&fl->decided))) {
+        amount = fl->decided.amount_minor;
+    }
     const eth_receipt_expect_t want = {
-        fl->hash, fl->to, fl->token ? fl->payee : NULL, fl->amount
+        fl->hash, fl->to, payee, amount
     };
     eth_rpc_receipt_result_t rc = ETH_RPC_RECEIPT_PENDING;
     bool expired = false;
@@ -310,7 +328,7 @@ void settle_inflight(void)
             ss = sol_rpc_get_status(fl->hash, slot);
             rc = sol_status_as_eth(ss);
         } else {
-            rc = fl->tron ? tron_receipt_as_eth(tron_rpc_get_receipt(fl->hash))
+            rc = fl->tron ? tron_receipt_as_eth(tron_rpc_get_receipt(fl->hash, &want))
                           : eth_rpc_get_tx_receipt(&want);
         }
         const settle_step_t step = settle_step(rc, fl->sol, ss, past);
