@@ -336,6 +336,28 @@ bcast_t sign_and_broadcast(CryptnoxWallet &wallet,
         return BCAST_FAILED;
     }
 
+    /* The reconcile above covers the inputs; this covers what is actually
+     * signed. Re-encode from the same reconciled fields and compare: a flip in
+     * unsigned_tx or in hash after the encode reaches the card unseen
+     * otherwise, and a signature over it cannot be taken back. */
+    {
+        uint8_t   verify_tx[TX_BUF_SIZE];
+        WipeGuard g_verify_tx(verify_tx, sizeof(verify_tx));
+        uint8_t   verify_hash[CW_HASH_SIZE];
+        WipeGuard g_verify_hash(verify_hash, sizeof(verify_hash));
+
+        const size_t verify_len =
+            eth_rlp_encode_unsigned(&tx, verify_tx, sizeof(verify_tx));
+        keccak256(verify_tx, verify_len, verify_hash);
+        if ((verify_len == 0U) || (verify_len != unsigned_len) ||
+            !CW_Utils::secure_compare(verify_hash, hash, CW_HASH_SIZE)) {
+            pos_handle_anomaly("pre-sign artifact");
+            (void)snprintf(err_out, err_max, "Integrity check failed");
+            wallet.disconnect(session);
+            return BCAST_FAILED;
+        }
+    }
+
     uint8_t rs[64];
     WipeGuard g_rs(rs, sizeof(rs));
     if (!card_sign(wallet, session, CW_SIGN_DERIVE_K1, hash, static_cast<uint8_t>(CW_HASH_SIZE),
@@ -390,11 +412,8 @@ bcast_t sign_and_broadcast(CryptnoxWallet &wallet,
     }
     fl->tron  = false;
     fl->token = (token != NULL);
-    (void)CW_Utils::safe_memcpy(fl->to, sizeof(fl->to),
-                                (token != NULL) ? token->addr : to->addr,
-                                ETH_ADDR_LEN);
-    (void)CW_Utils::safe_memcpy(fl->payee, sizeof(fl->payee), to->addr,
-                                ETH_ADDR_LEN);
+    pos_addr_copy(&fl->to, (token != NULL) ? token : to);
+    pos_addr_copy(&fl->payee, to);
     fl->amount  = amount_units;
     fl->polygon = polygon;
     if (!inflight_persist(fl)) {

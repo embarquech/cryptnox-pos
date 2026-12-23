@@ -169,8 +169,10 @@ typedef struct {
     char     hash[SOL_SIG_STR_MAX]; /* EVM: "0x"+64, hashed HERE from the signed
                                  bytes; Tron: the txID of verified raw_data;
                                  Solana: base58 signature, up to 88 chars    */
-    uint8_t  to[ETH_ADDR_LEN];     /* EVM: the tx's `to` (contract or payee)  */
-    uint8_t  payee[ETH_ADDR_LEN];  /* EVM token: the Transfer recipient       */
+    /* Dual-stored like the amount: this record crosses a reboot through NVS,
+     * and the destination is the half that cannot be undone once it is wrong. */
+    pos_addr_t to;                 /* EVM/Tron: the tx's `to` (contract/payee) */
+    pos_addr_t payee;              /* who the sale pays, on every chain        */
     bool     token;                /* EVM: an ERC-20 call, not a native send  */
     uint64_t amount;               /* EVM token: the Transfer value           */
     uint64_t expiration_ms;        /* Tron: after this it can never land      */

@@ -279,21 +279,26 @@ void settle_inflight(void)
     ui_show_tx_status(UI_TX_STATE_CONFIRMING,
                       fl->broadcast_known ? "Waiting for the block"
                                           : "Checking it was sent");
-    /* Payee and amount from the dual stores when they still hold, not the
-     * single copies on the inflight record (POS-03). */
-    const pos_addr_t *dest = active_dest();
-    const uint8_t *payee = NULL;
-    uint64_t amount = fl->amount;
-    if (fl->token && IS_TRUE32(address_consistent(dest))) {
-        payee = dest->addr;
-    } else if (fl->token) {
-        payee = fl->payee;
+    /* The recipient this sale paid, from the record's own dual store - never
+     * active_dest(), which is a different datum that is merely usually equal:
+     * a payout address changed while the sale was in flight would make the
+     * check demand the new one and read a good payment as a mismatch. */
+    if (!IS_TRUE32(address_consistent(&fl->payee))) {
+        /* Without a trustworthy recipient there is nothing to check the receipt
+         * against. Unconfirmed with the hash, and the record kept: the merchant
+         * can still look the transaction up, and we claim nothing we cannot. */
+        pos_handle_anomaly("inflight recipient");
+        ESP_LOGE(TAG, "inflight recipient inconsistent: %s", fl->hash);
+        ui_show_tx_status(UI_TX_STATE_UNCONFIRMED, fl->hash);
+        return;
     }
+    const uint8_t *payee = fl->token ? fl->payee.addr : NULL;
+    uint64_t amount = fl->amount;
     if (IS_TRUE32(amount_consistent(&fl->decided))) {
         amount = fl->decided.amount_minor;
     }
     const eth_receipt_expect_t want = {
-        fl->hash, fl->to, payee, amount
+        fl->hash, fl->to.addr, payee, amount
     };
     eth_rpc_receipt_result_t rc = ETH_RPC_RECEIPT_PENDING;
     bool expired = false;
@@ -342,7 +347,7 @@ void settle_inflight(void)
         /* §4: render PAID only if the monotonic gate holds — the on-chain
          * APPROVED verdict AND amount/recipient still self-consistent through
          * the decide→render window. */
-        bool32 decision = run_payment_decision(&fl->decided, active_dest(),
+        bool32 decision = run_payment_decision(&fl->decided, &fl->payee,
                                                POS_VERDICT_APPROVED);
         if (IS_TRUE32(decision)) {
             fl->active = false;
@@ -366,7 +371,7 @@ void settle_inflight(void)
          * an eth_call replay at the mined block. */
         fl->active = false;
         settings_inflight_clear();
-        (void)run_payment_decision(&fl->decided, active_dest(),
+        (void)run_payment_decision(&fl->decided, &fl->payee,
                                    POS_VERDICT_DECLINED);
         ESP_LOGE(TAG, "Tx reverted on-chain: %s", fl->hash);
         ui_show_tx_status(UI_TX_STATE_FAILED,

@@ -185,6 +185,9 @@ bcast_t sign_and_broadcast_sol(CryptnoxWallet &wallet, Pn532NfcTransport &transp
      * and a reset between the send and its answer is what this record is for. */
     fl->sol              = true;
     fl->sol_valid_height = valid_height;
+    /* The full 32-byte key, so the final gate reconciles the recipient this
+     * sale actually paid rather than whatever is configured when it settles. */
+    pos_addr_copy(&fl->payee, &s_sol_dest);
     if (!inflight_persist(fl)) {
         (void)snprintf(err_out, err_max, "Storage error - not sent");
         return BCAST_FAILED;
