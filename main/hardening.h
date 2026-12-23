@@ -93,13 +93,16 @@ static inline void pos_addr_clear(pos_addr_t *a)
  */
 static inline void pos_addr_copy(pos_addr_t *dst, const pos_addr_t *src)
 {
-    if (dst == src) {
-        return;  /* already in place; safe_memcpy would read this as overlap */
+    if ((dst == NULL) || (dst == src)) {
+        return;  /* nothing to do; safe_memcpy reads dst == src as overlap */
     }
 
-    /* Poison, don't clear: two zeroed halves compare equal, so a cleared
+    /* src is tested here, not left to safe_memcpy: forming src->addr for the
+     * call would already have dereferenced it.
+     * Poison, don't clear: two zeroed halves compare equal, so a cleared
      * destination would pass the gate as an all-zero payee. */
-    if (!CW_Utils::safe_memcpy(dst->addr, sizeof(dst->addr),
+    if ((src == NULL) ||
+        !CW_Utils::safe_memcpy(dst->addr, sizeof(dst->addr),
                                src->addr, POS_ADDR_LEN) ||
         !CW_Utils::safe_memcpy(dst->addr_echo, sizeof(dst->addr_echo),
                                src->addr_echo, POS_ADDR_LEN)) {
