@@ -677,17 +677,24 @@ static esp_err_t auth_post(httpd_req_t *req)
      * straight back in — but a request WITHOUT it is somebody else on this
      * access point, and handing them the live token would let any phone that
      * joined the Wi-Fi ride on the operator's session. */
-    bool taken = false;
+    /* Check and claim in ONE critical section. Read-then-set with a gap lets
+     * two POSTs both see a free slot and both walk in; the claim is what makes
+     * the loser lose. s_authed is read here too, so the 409 explains itself
+     * from the state we actually tested. */
+    bool taken      = false;
+    bool was_authed = false;
     portENTER_CRITICAL(&s_share_mux);
-    taken = (s_authed || s_auth_pending);
+    taken      = (s_authed || s_auth_pending);
+    was_authed = s_authed;
+    if (!taken) { s_auth_pending = true; }
     portEXIT_CRITICAL(&s_share_mux);
     if (taken) {
         if (has_token(req)) { return ok(req, s_token); }
         return reply(req, "409 Conflict",
-                     s_authed ? "Another browser is already signed in. Close "
-                                "the page on the terminal to start over."
-                              : "Another browser is waiting for the admin code. "
-                                "Cancel it on the terminal, then try again.");
+                     was_authed ? "Another browser is already signed in. Close "
+                                  "the page on the terminal to start over."
+                                : "Another browser is waiting for the admin code. "
+                                  "Cancel it on the terminal, then try again.");
     }
 
     /* A fresh token per session. The first four digits it maps to are shown on
@@ -705,15 +712,17 @@ static esp_err_t auth_post(httpd_req_t *req)
          * admin code exists, though — once one does, it is the promise that
          * Wi-Fi sits behind it, and the AP passphrase is readable by anyone at
          * the panel, so the code is demanded as on the full wizard. */
-        s_authed = true;
+        /* Claimed above; straight to signed in, nothing to confirm on the panel. */
+        portENTER_CRITICAL(&s_share_mux);
+        s_auth_pending = false;
+        s_authed       = true;
+        portEXIT_CRITICAL(&s_share_mux);
         ESP_LOGW(TAG, "browser let in without a code (Wi-Fi-only re-join)");
         if (s_cb != NULL) { s_cb(UI_EVENT_PROV_NEXT, 0); }
         return ok(req, s_token);
     }
 
-    portENTER_CRITICAL(&s_share_mux);
-    s_auth_pending = true;
-    portEXIT_CRITICAL(&s_share_mux);
+    /* s_auth_pending was claimed above, in the same breath as the check. */
     ESP_LOGI(TAG, "browser asked to be authorised - admin code needed on panel");
     if (s_cb != NULL) { s_cb(UI_EVENT_PROV_AUTH, 0); }
 

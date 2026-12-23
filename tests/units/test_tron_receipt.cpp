@@ -95,6 +95,15 @@ int main(void)
                "1111111111111111111111111111111111111111111111111111111111111111",
                "SUCCESS", good)) == TRON_JSON_RECEIPT_MISMATCH);
 
+    /* A block but no id: the receipt is not tied to our transaction, so it is
+     * no evidence at all - on the native path nothing else is checked. */
+    assert(check_native("{\"blockNumber\":9}") == TRON_JSON_RECEIPT_MISMATCH);
+    assert(check_native("{\"id\":123,\"blockNumber\":9}") ==
+           TRON_JSON_RECEIPT_MISMATCH);
+    assert(check_token(std::string("{\"blockNumber\":1,\"receipt\":{\"result\":"
+                                   "\"SUCCESS\"},\"log\":[") + good + "]}") ==
+           TRON_JSON_RECEIPT_MISMATCH);
+
     /* Empty object: still pending. */
     assert(check_token("{}") == TRON_JSON_RECEIPT_PENDING);
 
