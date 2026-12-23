@@ -99,33 +99,41 @@ bool ota_begin(size_t len, const char **err)
     if (!lock_ready()) {
         return refuse(err, "The terminal is out of memory.");
     }
+    bool staged = false;
+    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(100)) != pdTRUE) {
+        return refuse(err, "The terminal is busy.");
+    }
     if (s_receiving) {
+        (void)xSemaphoreGive(s_lock);
         return refuse(err, "Another upload is in progress.");
     }
-
-    bool staged = false;
-    if (xSemaphoreTake(s_lock, pdMS_TO_TICKS(100)) == pdTRUE) {
-        staged = s_staged;
-        (void)xSemaphoreGive(s_lock);
-    }
+    staged = s_staged;
     if (staged) {
+        (void)xSemaphoreGive(s_lock);
         return refuse(err, "An update is already waiting to be accepted on the "
                            "terminal screen. Accept or discard it there first.");
     }
+    /* Claim the slot before the erase so a second POST cannot interleave
+     * (POS-M03). Cleared again if begin fails. */
+    s_receiving = true;
+    (void)xSemaphoreGive(s_lock);
 
     s_dst = esp_ota_get_next_update_partition(NULL);
     if (s_dst == NULL) {
         /* Single-app partition table: this unit predates OTA support and cannot
          * be updated over the air at all. Say which, or it reads as a bug. */
         ESP_LOGE(TAG, "no OTA slot - unit needs a serial reflash first");
+        s_receiving = false;
         return refuse(err, "This terminal has no second firmware slot. It has to "
                            "be reflashed over USB once before it can take "
                            "updates.");
     }
     if (len < OTA_MIN_IMAGE) {
+        s_receiving = false;
         return refuse(err, "That file is too small to be firmware.");
     }
     if (len > s_dst->size) {
+        s_receiving = false;
         return refuse(err, "That file is larger than the firmware slot.");
     }
 
@@ -133,10 +141,10 @@ bool ota_begin(size_t len, const char **err)
     const esp_err_t rc = esp_ota_begin(s_dst, len, &s_handle);
     if (rc != ESP_OK) {
         ESP_LOGE(TAG, "esp_ota_begin: %s", esp_err_to_name(rc));
+        s_receiving = false;
         return refuse(err, "The terminal could not prepare its firmware slot.");
     }
 
-    s_receiving = true;
     ESP_LOGI(TAG, "receiving %u bytes into '%s'",
              static_cast<unsigned>(len), s_dst->label);
     return true;

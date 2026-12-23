@@ -4,7 +4,7 @@ idf_component_register(
          "eth_json.cpp" "eth_sig.cpp" "eth_rpc.cpp" "https_post.cpp" "net.cpp" "ui.cpp"
          "ui_hal.cpp" "ui_theme.cpp" "ui_widgets.cpp" "ui_sale.cpp" "ui_admin.cpp"
          "ui_setup.cpp"
-         "civil_time.cpp" "tron_tx.cpp" "tron_rpc.cpp"
+         "civil_time.cpp" "tron_tx.cpp" "tron_json.cpp" "tron_rpc.cpp"
          "sol_tx.cpp" "sol_rpc.cpp" "pay_sol.cpp"
          "ota.cpp" "provision.cpp" "settings.cpp"
          "logo_img.c" "logo_small.c" "logo_mid.c" "chain_icons.c" "tap_icon.c"

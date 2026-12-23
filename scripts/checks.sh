@@ -52,6 +52,13 @@ if [ -f "$CJSON/cJSON.c" ]; then
   else
     bad "test_eth_receipt"; sed 's/^/        /' "$out/test_eth_receipt.log" "$out/cjson.log"
   fi
+  if g++ -std=c++14 -Wall $SAN -Imain -Icryptnox-sdk-esp32/cryptnox-sdk-cpp -I"$CJSON" \
+         tests/units/test_tron_receipt.cpp "$out/cJSON.o" -o "$out/test_tron_receipt" \
+         2>"$out/test_tron_receipt.log" && "$out/test_tron_receipt" >/dev/null; then
+    ok "test_tron_receipt"
+  else
+    bad "test_tron_receipt"; sed 's/^/        /' "$out/test_tron_receipt.log"
+  fi
 else
   printf '  skip  test_eth_receipt (no cJSON: set IDF_PATH)\n'
 fi

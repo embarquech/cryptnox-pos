@@ -161,6 +161,14 @@ void ui_show_confirm(uint64_t amount_units, const char *dest_addr,
                      const char *fee);
 
 /**
+ * @brief Remember the sale amount for the status screen without changing it.
+ *
+ * Used when a sale is resumed after reboot: the keypad RAM is gone, the
+ * persisted dual-stored amount is not.
+ */
+void ui_set_confirm_amount(uint64_t amount_units);
+
+/**
  * @brief Switch to the transaction-status screen.
  *
  * @param[in] state Transaction state to display.

@@ -509,7 +509,7 @@ in first-run:
 | Boot after storing an Ethereum address | Confirm screen **To** row shows the stored one |
 | Boot with a stored ERC-20 contract | Confirm screen contract row shows it; a corrupt one logs `stored ERC-20 contract rejected - using config.h` |
 | Factory reset, then boot | back to the `config.h` recipient and contract |
-| All-lowercase `ADDR_TO` in `config.h` | `recipient is all-lowercase: no EIP-55 checksum verified` |
+| All-lowercase `ADDR_TO` in `config.h` (and that fallback is the address in use) | boot stops: `ADDR_TO needs EIP-55 form` |
 | Existing terminal, unchanged NVS | boots to `Ready` with no portal and no new warnings |
 | Saved network unplugged, addresses set | the **shortened wizard** appears (AP + QR), not the panel picker |
 

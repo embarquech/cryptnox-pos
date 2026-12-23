@@ -24,6 +24,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "eth_json.h"   /* eth_receipt_expect_t */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -46,9 +48,10 @@ typedef struct {
 /** @brief Outcome of one @c gettransactioninfobyid poll. */
 typedef enum {
     TRON_RECEIPT_PENDING,    /**< Not in a block yet — poll again later.     */
-    TRON_RECEIPT_SUCCESS,    /**< In a block, contract executed — final.     */
+    TRON_RECEIPT_SUCCESS,    /**< In a block, executed, and it is our payment. */
     TRON_RECEIPT_FAILED,     /**< In a block but failed — funds NOT moved.   */
     TRON_RECEIPT_RPC_ERROR,  /**< Transport or parse error (transient).      */
+    TRON_RECEIPT_MISMATCH,   /**< Mined, but not the payment asked for.      */
 } tron_receipt_t;
 
 /**
@@ -191,9 +194,12 @@ bool tron_rpc_broadcast(const tron_tx_ctx_t *tx, const uint8_t sig[65]);
  * @brief Poll a broadcast transaction's receipt (one shot).
  *
  * @param[in] txid_hex 64-char transaction id hex.
+ * @param[in] want     The payment this terminal broadcast; NULL is treated as
+ *                     a native TRX poll (blockNumber only).
  * @return One of @ref tron_receipt_t.
  */
-tron_receipt_t tron_rpc_get_receipt(const char *txid_hex);
+tron_receipt_t tron_rpc_get_receipt(const char *txid_hex,
+                                    const eth_receipt_expect_t *want);
 
 /**
  * @brief The node's head block time, in Unix ms.

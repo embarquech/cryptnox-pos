@@ -14,6 +14,7 @@
 
 #include "https_post.h"
 #include "civil_time.h"
+#include "sdkconfig.h"
 
 #include <string.h>
 #include <strings.h>    /* strcasecmp */
@@ -109,13 +110,23 @@ static bool clock_corroborated(const char *date_hdr)
     int64_t  skew;
 
     if (date_hdr[0] == '\0') {
+#ifdef CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE
+        ESP_LOGE(TAG, "no Date header - refusing (release fail-closed)");
+        return false;
+#else
         ESP_LOGW(TAG, "no Date header - clock not corroborated");
         return true;
+#endif
     }
 
     if (!civil_parse_http_date(date_hdr, &server_epoch)) {
+#ifdef CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE
+        ESP_LOGE(TAG, "unparseable Date header - refusing (release fail-closed)");
+        return false;
+#else
         ESP_LOGW(TAG, "unparseable Date header - clock not corroborated");
         return true;
+#endif
     }
 
     local_epoch = static_cast<int64_t>(time(NULL));

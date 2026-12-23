@@ -865,6 +865,7 @@ static void admin_submit(void) {
             admin_set_note(msg);
         } else if (settings_check_admin_code(code)) {
             s_admin_lock_ms = 0U;
+            admin_code_clear();
             if (s_admin_for_portal) {
                 /* This is the whole authorisation mechanism: the code was typed
                  * here, so the browser is let in without it ever having been on

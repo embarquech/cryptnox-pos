@@ -32,14 +32,16 @@ extern "C" {
  * 2. Types
  ******************************************************************/
 
-/** @brief Outcome of one eth_getTransactionReceipt poll. */
-typedef enum {
-    ETH_RPC_RECEIPT_PENDING,   /**< result is null — not mined yet            */
-    ETH_RPC_RECEIPT_SUCCESS,   /**< mined with status 0x1 — payment final     */
-    ETH_RPC_RECEIPT_REVERTED,  /**< mined with status 0x0 — execution failed  */
-    ETH_RPC_RECEIPT_RPC_ERROR, /**< transport or parse error (transient)      */
-    ETH_RPC_RECEIPT_MISMATCH,  /**< mined, but not the payment asked for      */
-} eth_rpc_receipt_result_t;
+/** @brief Outcome of one eth_getTransactionReceipt poll.
+ *
+ * Anti-symmetric tokens (POS-03): SUCCESS is not 1 bit from PENDING. A single
+ * flipped bit cannot turn "not mined" into Approved. */
+typedef uint32_t eth_rpc_receipt_result_t;
+#define ETH_RPC_RECEIPT_PENDING    ((eth_rpc_receipt_result_t)0x0F0F0F0Fu)
+#define ETH_RPC_RECEIPT_SUCCESS    ((eth_rpc_receipt_result_t)0x5AA55AA5u)
+#define ETH_RPC_RECEIPT_REVERTED   ((eth_rpc_receipt_result_t)0xA55AA55Au)
+#define ETH_RPC_RECEIPT_RPC_ERROR  ((eth_rpc_receipt_result_t)0x3C3C3C3Cu)
+#define ETH_RPC_RECEIPT_MISMATCH   ((eth_rpc_receipt_result_t)0xC3C3C3C3u)
 
 /******************************************************************
  * 3. Public API

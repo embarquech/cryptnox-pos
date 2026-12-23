@@ -11,6 +11,7 @@
  */
 
 #include "pos_app.h"
+#include "sdkconfig.h"
 #include <stdarg.h>   /* SdkLogger::add */
 
 /* CW_Logger onto ESP_LOGW, one log line per println. Not a null sink: outside
@@ -488,6 +489,8 @@ pos_hw_t pos_boot(void)
     esp_err_t nvs_ret = nvs_flash_init();
     if ((nvs_ret == ESP_ERR_NVS_NO_FREE_PAGES) ||
         (nvs_ret == ESP_ERR_NVS_NEW_VERSION_FOUND)) {
+        ESP_LOGW(TAG, "emergency NVS erase (%s) - lockout counters reset",
+                 esp_err_to_name(nvs_ret));
         ESP_ERROR_CHECK(nvs_flash_erase());
         nvs_ret = nvs_flash_init();
     }
@@ -527,7 +530,10 @@ pos_hw_t pos_boot(void)
     for (const char *pc = s_payout_eth + 2; *pc != '\0'; ++pc) {
         if ((*pc >= 'A') && (*pc <= 'F')) { addr_checksummed = true; break; }
     }
-    if (!addr_checksummed) {
+    if (!addr_checksummed && (strcmp(s_payout_eth, "0x" ADDR_TO) == 0)) {
+        ESP_LOGE(TAG, "ADDR_TO must use EIP-55 mixed-case checksum");
+        boot_fault(UI_BOOT_ERR_CONFIG, "ADDR_TO needs EIP-55 form");
+    } else if (!addr_checksummed) {
         ESP_LOGW(TAG, "recipient is all-lowercase: no EIP-55 checksum verified");
     }
 
@@ -714,6 +720,12 @@ pos_hw_t pos_boot(void)
 #endif
 #ifndef SOL_CA_CERT_PEM
     ESP_LOGW(TAG, "TLS: Solana RPC not pinned (SOL_CA_CERT_PEM) - full CA bundle");
+#endif
+#if defined(CONFIG_SECURE_FLASH_ENCRYPTION_MODE_RELEASE)
+#if !defined(RPC_CA_CERT_PEM) || !defined(TRON_CA_CERT_PEM) || !defined(SOL_CA_CERT_PEM)
+    ESP_LOGE(TAG, "release image has unpinned RPC TLS - set RPC_CA_CERT_PEM / "
+                  "TRON_CA_CERT_PEM / SOL_CA_CERT_PEM");
+#endif
 #endif
     /* ── Not configured: greet, take the admin code, then hand over to the browser ──
      *

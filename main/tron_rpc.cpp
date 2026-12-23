@@ -14,6 +14,7 @@
 
 #include "tron_rpc.h"
 #include "tron_tx.h"
+#include "tron_json.h"
 #include "eth_json.h"    /* eth_json_hex_quantity — one saturating hex parser */
 #include "https_post.h"
 
@@ -508,7 +509,8 @@ bool tron_rpc_broadcast(const tron_tx_ctx_t *tx, const uint8_t sig[65])
     return ok;
 }
 
-tron_receipt_t tron_rpc_get_receipt(const char *txid_hex)
+tron_receipt_t tron_rpc_get_receipt(const char *txid_hex,
+                                    const eth_receipt_expect_t *want)
 {
     if (txid_hex == NULL) { return TRON_RECEIPT_RPC_ERROR; }
 
@@ -524,35 +526,15 @@ tron_receipt_t tron_rpc_get_receipt(const char *txid_hex)
         return TRON_RECEIPT_RPC_ERROR;
     }
 
-    cJSON *root = cJSON_Parse(resp);
-    if (!cJSON_IsObject(root)) {
-        cJSON_Delete(root);
-        return TRON_RECEIPT_RPC_ERROR;
+    eth_receipt_expect_t native = { txid_hex, NULL, NULL, 0U };
+    const eth_receipt_expect_t *ask = (want != NULL) ? want : &native;
+    switch (tron_json_receipt_check(resp, ask)) {
+        case TRON_JSON_RECEIPT_SUCCESS:  return TRON_RECEIPT_SUCCESS;
+        case TRON_JSON_RECEIPT_FAILED:   return TRON_RECEIPT_FAILED;
+        case TRON_JSON_RECEIPT_PENDING:  return TRON_RECEIPT_PENDING;
+        case TRON_JSON_RECEIPT_MISMATCH: return TRON_RECEIPT_MISMATCH;
+        default:                         return TRON_RECEIPT_RPC_ERROR;
     }
-
-    /* Not in a block yet: the node answers with an empty object. */
-    tron_receipt_t verdict = TRON_RECEIPT_PENDING;
-    const cJSON *result = cJSON_GetObjectItemCaseSensitive(root, "result");
-    const cJSON *block  = cJSON_GetObjectItemCaseSensitive(root, "blockNumber");
-    /* A TRC-20 call that ran out of energy or reverted is mined but did not
-     * move any tokens; receipt.result carries that verdict (OUT_OF_ENERGY,
-     * REVERT, ...) and only "SUCCESS" means the operator got paid. */
-    const cJSON *rcpt   = cJSON_GetObjectItemCaseSensitive(root, "receipt");
-    const cJSON *rres   = cJSON_IsObject(rcpt)
-                          ? cJSON_GetObjectItemCaseSensitive(rcpt, "result")
-                          : NULL;
-    if (cJSON_IsString(result) && (result->valuestring != NULL) &&
-        (strcmp(result->valuestring, "FAILED") == 0)) {
-        verdict = TRON_RECEIPT_FAILED;
-    } else if (cJSON_IsString(rres) && (rres->valuestring != NULL) &&
-               (strcmp(rres->valuestring, "SUCCESS") != 0)) {
-        ESP_LOGE(TAG, "receipt: contract result %s", rres->valuestring);
-        verdict = TRON_RECEIPT_FAILED;
-    } else if (cJSON_IsNumber(block)) {
-        verdict = TRON_RECEIPT_SUCCESS;
-    }
-    cJSON_Delete(root);
-    return verdict;
 }
 
 bool tron_rpc_head_time_ms(uint64_t *ms)
