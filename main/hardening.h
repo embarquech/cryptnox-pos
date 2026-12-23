@@ -83,6 +83,20 @@ static inline void pos_addr_clear(pos_addr_t *a)
     memset(a, 0, sizeof(*a));
 }
 
+/**
+ * @brief Copy a dual-stored recipient, half from half.
+ *
+ * A struct assignment does the same bytes; this names the invariant instead of
+ * leaving it to be inferred, so a field added later is not quietly folded into
+ * a single store. It copies a store as it finds it: an inconsistent source
+ * stays inconsistent, which is what the gate on a resumed sale reads.
+ */
+static inline void pos_addr_copy(pos_addr_t *dst, const pos_addr_t *src)
+{
+    memcpy(dst->addr,      src->addr,      POS_ADDR_LEN);
+    memcpy(dst->addr_echo, src->addr_echo, POS_ADDR_LEN);
+}
+
 /** @brief Write both amount stores from one value (two independent writes). */
 static inline void pos_amount_set(pos_amount_t *a, uint64_t v)
 {

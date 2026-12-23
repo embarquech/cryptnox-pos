@@ -276,11 +276,8 @@ bcast_t sign_and_broadcast_tron(CryptnoxWallet &wallet,
     (void)snprintf(fl->hash, sizeof(fl->hash), "%s", tx.txid_hex);
     fl->tron          = true;
     fl->token         = (token != NULL);
-    (void)CW_Utils::safe_memcpy(fl->to, sizeof(fl->to),
-                                (token != NULL) ? token->addr.addr : to->addr,
-                                ETH_ADDR_LEN);
-    (void)CW_Utils::safe_memcpy(fl->payee, sizeof(fl->payee), to->addr,
-                                ETH_ADDR_LEN);
+    pos_addr_copy(&fl->to, (token != NULL) ? &token->addr : to);
+    pos_addr_copy(&fl->payee, to);
     fl->amount        = amount_sun;
     fl->expiration_ms = tx.expiration_ms;
     if (!inflight_persist(fl)) {

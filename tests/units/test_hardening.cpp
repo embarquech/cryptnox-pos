@@ -80,6 +80,22 @@ int main(void)
     to.addr_echo[ETH_ADDR_LEN - 1U] ^= 0x80U;
     assert(!IS_TRUE32(run_payment_decision(&amt, &to, POS_VERDICT_APPROVED)));
 
+    /* pos_addr_copy moves both halves, so a consistent store stays consistent
+     * and the copy really is the same recipient. */
+    set_addr(&to, 0x22U);
+    pos_addr_t moved;
+    memset(&moved, 0xFF, sizeof(moved));
+    pos_addr_copy(&moved, &to);
+    assert(IS_TRUE32(address_consistent(&moved)));
+    assert(memcmp(moved.addr, to.addr, POS_ADDR_LEN) == 0);
+
+    /* And it carries an INCONSISTENT store across as inconsistent, rather than
+     * laundering it: this is what the gate on the resumed sale relies on. */
+    to.addr_echo[3] ^= 0x40U;
+    pos_addr_copy(&moved, &to);
+    assert(!IS_TRUE32(address_consistent(&moved)));
+    assert(!IS_TRUE32(run_payment_decision(&amt, &moved, POS_VERDICT_APPROVED)));
+
     puts("hardening unit test OK");
     return 0;
 }
