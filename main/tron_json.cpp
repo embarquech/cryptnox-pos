@@ -165,8 +165,11 @@ tron_json_receipt_t tron_json_receipt_check(const char *resp,
         verdict = TRON_JSON_RECEIPT_FAILED;
     } else if (!cJSON_IsNumber(block)) {
         verdict = TRON_JSON_RECEIPT_PENDING;
-    } else if (cJSON_IsString(id) &&
-               !hex_eq(id->valuestring, want->tx_hash)) {
+    } else if (!cJSON_IsString(id) || !hex_eq(id->valuestring, want->tx_hash)) {
+        /* The id is what binds this receipt to the transaction we broadcast,
+         * and a txid commits to the destination and the value. A node that
+         * answers with a block but no id has told us nothing about OUR
+         * payment - on the native path there is nothing else left to check. */
         verdict = TRON_JSON_RECEIPT_MISMATCH;
     } else if (want->payee != NULL) {
         /* TRC-20: receipt.result must be present and SUCCESS, and the log
