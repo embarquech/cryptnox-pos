@@ -86,15 +86,29 @@ static inline void pos_addr_clear(pos_addr_t *a)
 /**
  * @brief Copy a dual-stored recipient, half from half.
  *
- * A struct assignment does the same bytes; this names the invariant instead of
- * leaving it to be inferred, so a field added later is not quietly folded into
- * a single store. It copies a store as it finds it: an inconsistent source
- * stays inconsistent, which is what the gate on a resumed sale reads.
+ * Each half is copied through CW_Utils::safe_memcpy, bounded by the
+ * destination, so a field added later is not quietly folded into a single
+ * store. It copies a store as it finds it: an inconsistent source stays
+ * inconsistent, which is what the gate on a resumed sale reads.
  */
 static inline void pos_addr_copy(pos_addr_t *dst, const pos_addr_t *src)
 {
-    memcpy(dst->addr,      src->addr,      POS_ADDR_LEN);
-    memcpy(dst->addr_echo, src->addr_echo, POS_ADDR_LEN);
+    if ((dst == NULL) || (dst == src)) {
+        return;  /* nothing to do; safe_memcpy reads dst == src as overlap */
+    }
+
+    /* src is tested here, not left to safe_memcpy: forming src->addr for the
+     * call would already have dereferenced it.
+     * Poison, don't clear: two zeroed halves compare equal, so a cleared
+     * destination would pass the gate as an all-zero payee. */
+    if ((src == NULL) ||
+        !CW_Utils::safe_memcpy(dst->addr, sizeof(dst->addr),
+                               src->addr, POS_ADDR_LEN) ||
+        !CW_Utils::safe_memcpy(dst->addr_echo, sizeof(dst->addr_echo),
+                               src->addr_echo, POS_ADDR_LEN)) {
+        memset(dst->addr,      0x00, sizeof(dst->addr));
+        memset(dst->addr_echo, 0xFF, sizeof(dst->addr_echo));
+    }
 }
 
 /** @brief Write both amount stores from one value (two independent writes). */
