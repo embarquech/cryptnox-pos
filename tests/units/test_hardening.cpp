@@ -96,6 +96,21 @@ int main(void)
     assert(!IS_TRUE32(address_consistent(&moved)));
     assert(!IS_TRUE32(run_payment_decision(&amt, &moved, POS_VERDICT_APPROVED)));
 
+    /* A self-copy leaves the store alone. safe_memcpy reads dst == src as an
+     * overlap, so without the early return this would poison a good address. */
+    set_addr(&to, 0x55U);
+    pos_addr_copy(&to, &to);
+    assert(IS_TRUE32(address_consistent(&to)));
+    assert(to.addr[0] == 0x55U);
+
+    /* On a copy it cannot make, the destination is left unmistakably invalid
+     * rather than zeroed: two zeroed halves would compare equal and open the
+     * gate on an all-zero payee. */
+    set_addr(&moved, 0x33U);
+    pos_addr_copy(&moved, NULL);
+    assert(!IS_TRUE32(address_consistent(&moved)));
+    assert(!IS_TRUE32(run_payment_decision(&amt, &moved, POS_VERDICT_APPROVED)));
+
     puts("hardening unit test OK");
     return 0;
 }
